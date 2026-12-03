@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dendyemu.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.dendyemu.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                // SDL2 и ImGui скачиваются CMake (FetchContent), нужен интернет при первой сборке
+                arguments '-DANDROID_STL=c++_static'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            // корневой CMakeLists.txt проекта DendyEmu (папка выше папки android)
+            path '../../CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // для проверки на телефоне; для публикации замените на свой keystore
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// Папка assets проекта (звуки интерфейса) копируется в assets APK как assets/assets/...
+// SDL_LoadWAV("assets/deck_ui_navigation.wav") читает её из APK без правок кода.
+tasks.register('copyGameAssets', Copy) {
+    from file('../../assets')
+    into file('src/main/assets/assets')
+}
+tasks.named('preBuild') { dependsOn 'copyGameAssets' }
